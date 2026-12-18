@@ -75,17 +75,45 @@ func TestListGroupsByDayAndHidesPromoAndPast(t *testing.T) {
 
 func TestFilters(t *testing.T) {
 	m := fixture(t)
-	press(m, "t") // today
+	press(m, "t", "2") // today
 	if len(m.evs) != 1 || m.evs[0].ID != "luma:1" {
 		t.Fatalf("today: %d", len(m.evs))
 	}
-	press(m, "t") // weekend: Fri 5pm to Sunday
+	press(m, "t", "3") // tomorrow (Saturday), the promotional one hidden
+	if len(m.evs) != 1 || m.evs[0].ID != "meetup:2" {
+		t.Fatalf("tomorrow: %v", m.evs)
+	}
+	press(m, "t", "4") // weekend: Fri 5pm to Sunday
 	if len(m.evs) != 2 {
 		t.Fatalf("weekend: %d", len(m.evs))
 	}
-	press(m, "t", "t", "f") // all, free only
+	press(m, "t")
+	if !strings.Contains(render(m), "Pick dates") {
+		t.Fatalf("t should open the picker:\n%s", render(m))
+	}
+	press(m, "esc")
+	if m.picking || len(m.evs) != 2 {
+		t.Fatalf("esc should close the picker and change nothing")
+	}
+	press(m, "t", "7", "d", "e", "c", "space", "1", "5", "enter") // one day
+	if len(m.evs) != 1 || m.evs[0].Title != "Open Mic Night" || m.f.Label() != "Dec 15" {
+		t.Fatalf("dec 15: %v %q", m.evs, m.f.Label())
+	}
+	press(m, "t", "7", "1", "2", "/", "1", "2", "-", "1", "5", "enter") // a span
+	if len(m.evs) != 2 || m.f.Label() != "Dec 12–15" || !strings.Contains(render(m), "Dec 12–15") {
+		t.Fatalf("12/12-15: %d %q", len(m.evs), m.f.Label())
+	}
+	press(m, "t", "7", "n", "o", "p", "e", "enter")
+	if !m.dating || !strings.Contains(render(m), "isn't a date") {
+		t.Fatalf("a bad date should say so and stay in the box:\n%s", render(m))
+	}
+	press(m, "esc", "esc", "t", "k", "k", "j", "enter") // the cursor moves: Next 30 days
+	if m.f.When != Month {
+		t.Fatalf("k k j enter from Dates should be Next 30 days, got %v", m.f.When)
+	}
+	press(m, "t", "1", "f") // any time, free only
 	if m.f.When != All || len(m.evs) != 1 {
-		t.Fatalf("free: %d", len(m.evs))
+		t.Fatalf("free: %d (when %v)", len(m.evs), m.f.When)
 	}
 	press(m, "f", "/", "o", "p", "e", "n", "enter")
 	if len(m.evs) != 1 || m.evs[0].Title != "Open Mic Night" {
@@ -171,5 +199,37 @@ func TestEmptyFirstRun(t *testing.T) {
 	m.w, m.h = 80, 20
 	if s := render(m); !strings.Contains(s, "No events yet") {
 		t.Fatalf("%s", s)
+	}
+}
+
+func TestParseDates(t *testing.T) {
+	// now: Fri Dec 11 2026, Chicago
+	day := func(y int, mo time.Month, d int) time.Time { return time.Date(y, mo, d, 0, 0, 0, 0, chicago) }
+	cases := []struct {
+		in       string
+		from, to time.Time
+	}{
+		{"dec 20", day(2026, 12, 20), day(2026, 12, 21)},
+		{"December 20th", day(2026, 12, 20), day(2026, 12, 21)},
+		{"12/20", day(2026, 12, 20), day(2026, 12, 21)},
+		{"2026-12-20", day(2026, 12, 20), day(2026, 12, 21)},
+		{"dec 20 - 27", day(2026, 12, 20), day(2026, 12, 28)},
+		{"dec 20-27", day(2026, 12, 20), day(2026, 12, 28)},
+		{"12/20-12/27", day(2026, 12, 20), day(2026, 12, 28)},
+		{"dec 28 to jan 3", day(2026, 12, 28), day(2027, 1, 4)},
+		{"2026-12-20 to 2026-12-27", day(2026, 12, 20), day(2026, 12, 28)},
+		{"jan 3", day(2027, 1, 3), day(2027, 1, 4)},      // already past this year: next year's
+		{"dec 11", day(2026, 12, 11), day(2026, 12, 12)}, // today
+	}
+	for _, c := range cases {
+		from, to, err := ParseDates(c.in, now, chicago)
+		if err != nil || !from.Equal(c.from) || !to.Equal(c.to) {
+			t.Errorf("%q: %v %v %v, want %v %v", c.in, from, to, err, c.from, c.to)
+		}
+	}
+	for _, bad := range []string{"", "nope", "feb 30", "13/40", "dec 27 - dec 20", "smarch 3"} {
+		if _, _, err := ParseDates(bad, now, chicago); err == nil {
+			t.Errorf("%q should be an error", bad)
+		}
 	}
 }

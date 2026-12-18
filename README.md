@@ -61,7 +61,7 @@ In the list:
 | `enter` | the event's details: time, place, host, price, description, every page that listed it |
 | `o` | open the event's page in your browser |
 | `/` | search; `esc` clears it |
-| `t` | when: all, today, this weekend, the next 7 days |
+| `t` | when: any time, today, tomorrow, this weekend, the next 7 or 30 days, or days you type (`dec 20`, `dec 20 - 27`, `12/20 to 1/3`) |
 | `l` | lens: every topic, or one of yours |
 | `f` | free events only |
 | `p` | show promotional listings too (hidden by default) |
@@ -70,7 +70,7 @@ In the list:
 | `?` | help |
 | `q` | quit |
 
-Or as text: `nearby ls`, `nearby ls --today`, `nearby ls --weekend --free
+Or as text: `nearby ls`, `nearby ls --today`, `nearby ls --dates="dec 20 - 27"`, `nearby ls --weekend --free
 board games`.
 
 Your events and nearby's notes about each site live in

@@ -27,7 +27,8 @@ const usage = `nearby: events near you, now and soon
                         flags: --city NAME --region NAME --lat N --lon N [--tz ZONE] [--force]
   nearby sync           look for events now (a minute or two; s in the list does it too)
   nearby ls [words]     what's on in the next 7 days, as text, matching all the words
-                        flags: --today --weekend --all --free
+                        flags: --today --tomorrow --weekend --month --all --free
+                        --dates="dec 20 - 27"
   nearby publish DIR    make a static site of the events in DIR: a page, CSV, JSON,
                         .ics, an Atom feed and a README (private gatherings left out)
   nearby where          the place in your config, and a guess from your internet
@@ -225,13 +226,29 @@ func lsCmd(cfg config.Config, args []string, out io.Writer) error {
 		switch a {
 		case "--today":
 			f.When = ui.Today
+		case "--tomorrow":
+			f.When = ui.Tomorrow
 		case "--weekend":
 			f.When = ui.Weekend
+		case "--month":
+			f.When = ui.Month
 		case "--all":
 			f.When = ui.All
 		case "--free":
 			f.Free = true
 		default:
+			if v, ok := strings.CutPrefix(a, "--dates="); ok {
+				loc := time.Local
+				if cfg.Place != nil {
+					loc = cfg.Place.Location()
+				}
+				from, to, err := ui.ParseDates(v, time.Now(), loc)
+				if err != nil {
+					return fmt.Errorf("ls: %v", err)
+				}
+				f.When, f.From, f.To = ui.Range, from, to
+				continue
+			}
 			if strings.HasPrefix(a, "--") {
 				return fmt.Errorf("ls: unknown flag %s", a)
 			}

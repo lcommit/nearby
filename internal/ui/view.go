@@ -75,6 +75,9 @@ func (m *Model) listView() string {
 	if len(m.evs) == 0 {
 		lines = m.emptyLines()
 	}
+	if m.picking || m.dating {
+		return m.pickerView()
+	}
 	h := m.listHeight()
 	// keep the selected line in view, with its day heading when it fits
 	if sel >= 0 {
@@ -113,7 +116,7 @@ func (m *Model) header() string {
 		where = "nearby · " + m.cfg.Place.City
 	}
 	var on []string
-	on = append(on, m.f.When.String())
+	on = append(on, m.f.Label())
 	if m.f.Lens != "" {
 		on = append(on, m.f.Lens)
 	}
@@ -316,7 +319,7 @@ var helpKeys = [][2]string{
 	{"enter", "the event's details"},
 	{"o", "open the event's page in your browser"},
 	{"/", "search (all words must match); esc clears it"},
-	{"t", "when: all, today, this weekend, the next 7 days"},
+	{"t", "when: any time, today, tomorrow, this weekend, the next 7 or 30 days, or dates you type"},
 	{"l", "lens: every topic, or one from your config"},
 	{"f", "free events only"},
 	{"p", "show promotional listings too (hidden by default)"},
@@ -342,6 +345,47 @@ func (m *Model) helpView() string {
 		lines = append(lines, "")
 	}
 	return strings.Join(append(lines, m.footer([][2]string{{"esc", "back"}, {"q", "quit"}})), "\n")
+}
+
+var whenHints = [][2]string{{"enter", "choose"}, {"1–7", "that one"}, {"esc", "back"}}
+var dateHints = [][2]string{{"enter", "show those days"}, {"esc", "back"}}
+
+// pickerView: the "when" choices, or the box for typing dates.
+func (m *Model) pickerView() string {
+	b := []string{m.header(), ""}
+	hints := whenHints
+	if m.dating {
+		b = append(b, "  "+m.st.title.Render("Which days?"), "",
+			"  "+m.dateQuery+"█", "",
+			m.st.dim.Render("  One day: dec 20 · 12/20 · 2026-12-20"),
+			m.st.dim.Render("  A span:  dec 20 - 27 · dec 20 to jan 3 · 12/20-12/27"))
+		hints = dateHints
+	} else {
+		b = append(b, "  "+m.st.title.Render("When?"), "")
+		for i, name := range whenNames {
+			label := name
+			if When(i) == Range {
+				label = "Pick dates…"
+			}
+			mark := "  "
+			if When(i) == m.f.When {
+				mark = "• "
+			}
+			line := fmt.Sprintf("  %s %s %s", m.st.key.Render(fmt.Sprint(i+1)), mark, label)
+			if i == m.pickCur {
+				line = m.st.sel.Render(pad(line, max(30, min(m.w, 40))))
+			}
+			b = append(b, line)
+		}
+	}
+	h := max(1, m.h-2)
+	for len(b) < h {
+		b = append(b, "")
+	}
+	if len(b) > h {
+		b = b[:h]
+	}
+	return strings.Join(append(b, m.statusLine(), m.footer(hints)), "\n")
 }
 
 var listHints = [][2]string{{"enter", "details"}, {"o", "open"}, {"/", "search"}, {"t", "when"}, {"l", "lens"}, {"f", "free"}, {"p", "promo"}, {"s", "sync"}, {"q", "quit"}}

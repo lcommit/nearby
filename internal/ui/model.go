@@ -42,6 +42,11 @@ type Model struct {
 	searching bool
 	query     string
 
+	picking   bool   // the "when" picker is open
+	pickCur   int    // its selected line
+	dating    bool   // typing dates for "Dates…"
+	dateQuery string // what's typed
+
 	syncing bool
 	doing   string
 	toast   string
@@ -152,6 +157,12 @@ func (m *Model) key(k string) tea.Cmd {
 	if m.searching {
 		return m.searchKey(k)
 	}
+	if m.dating {
+		return m.dateKey(k)
+	}
+	if m.picking {
+		return m.pickKey(k)
+	}
 	if k == "q" {
 		return tea.Quit
 	}
@@ -210,8 +221,7 @@ func (m *Model) listKey(k string) tea.Cmd {
 			m.refilter()
 		}
 	case "t":
-		m.f.When = (m.f.When + 1) % When(len(whenNames))
-		m.refilter()
+		m.picking, m.pickCur = true, int(m.f.When)
 	case "l":
 		m.f.Lens = m.nextLens()
 		m.refilter()
@@ -221,6 +231,64 @@ func (m *Model) listKey(k string) tea.Cmd {
 	case "p":
 		m.f.ShowPromo = !m.f.ShowPromo
 		m.refilter()
+	}
+	return nil
+}
+
+// pickKey: the "when" picker, one line per When (Pickable).
+func (m *Model) pickKey(k string) tea.Cmd {
+	switch k {
+	case "esc", "t":
+		m.picking = false
+	case "j", "down":
+		m.pickCur = min(m.pickCur+1, len(whenNames)-1)
+	case "k", "up":
+		m.pickCur = max(m.pickCur-1, 0)
+	case "enter", "space":
+		m.choose(When(m.pickCur))
+	default:
+		if len(k) == 1 && k[0] >= '1' && int(k[0]-'1') < len(whenNames) {
+			m.choose(When(k[0] - '1'))
+		}
+	}
+	return nil
+}
+
+func (m *Model) choose(w When) {
+	m.picking = false
+	if w == Range {
+		m.dating, m.dateQuery = true, ""
+		return
+	}
+	m.f.When = w
+	m.refilter()
+}
+
+// dateKey: typing the days for "Dates…".
+func (m *Model) dateKey(k string) tea.Cmd {
+	switch k {
+	case "esc":
+		m.dating = false
+		m.picking = true
+	case "enter":
+		from, to, err := ParseDates(m.dateQuery, m.now(), m.loc)
+		if err != nil {
+			m.say(err.Error())
+			return nil
+		}
+		m.dating = false
+		m.f.When, m.f.From, m.f.To = Range, from, to
+		m.refilter()
+	case "backspace":
+		if r := []rune(m.dateQuery); len(r) > 0 {
+			m.dateQuery = string(r[:len(r)-1])
+		}
+	case "space":
+		m.dateQuery += " "
+	default:
+		if r := []rune(k); len(r) == 1 {
+			m.dateQuery += k
+		}
 	}
 	return nil
 }
