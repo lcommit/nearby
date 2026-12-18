@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -61,7 +62,13 @@ func TestRunFoldsScoresAndRemembersRefusals(t *testing.T) {
 	t.Setenv("NEARBY_DATA", t.TempDir())
 	t.Setenv("NEARBY_GEOCODE", "off")
 	tomorrow := time.Now().Add(24 * time.Hour).Truncate(time.Hour)
+	var mu sync.Mutex
 	calls := map[string]int{}
+	call := func(name string) {
+		mu.Lock()
+		calls[name]++
+		mu.Unlock()
+	}
 	mk := func(id, src, title string, lat float64) *event.Event {
 		return &event.Event{ID: src + ":" + id, Source: src, Title: title, Start: tomorrow, URL: "https://example.com/" + id,
 			Lat: lat, Lon: springfield.Lon}
@@ -70,19 +77,19 @@ func TestRunFoldsScoresAndRemembersRefusals(t *testing.T) {
 	t.Cleanup(func() { Sources = old })
 	Sources = []sources.Source{
 		{Name: "luma", Fetch: func(c sources.Ctx) ([]*event.Event, error) {
-			calls["luma"]++
+			call("luma")
 			return []*event.Event{mk("1", "luma", "Board Game Night", springfield.Lat), mk("far", "luma", "Far Away", springfield.Lat+3)}, nil
 		}},
 		{Name: "meetup", Fetch: func(c sources.Ctx) ([]*event.Event, error) {
-			calls["meetup"]++
+			call("meetup")
 			return []*event.Event{mk("2", "meetup", "Board game night!", springfield.Lat)}, nil
 		}},
 		{Name: "eventbrite", Fetch: func(c sources.Ctx) ([]*event.Event, error) {
-			calls["eventbrite"]++
+			call("eventbrite")
 			return nil, fetch.Blocked{Status: 429}
 		}},
 		{Name: "funcheap", Covers: func(p place.Place) bool { return false }, Fetch: func(c sources.Ctx) ([]*event.Event, error) {
-			calls["funcheap"]++
+			call("funcheap")
 			return nil, errors.New("should not be asked")
 		}},
 	}
