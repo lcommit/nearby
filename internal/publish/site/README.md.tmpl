@@ -1,0 +1,89 @@
+# {{.O.Title}}
+
+Every public event we could find in {{.O.Region}}: meetups, talks, hackathons,
+classes, markets, shows and parties. It's put together by `nearby`, a small
+program that reads public event listings from {{range $i, $s := .Names}}{{if $i}}, {{end}}{{$s}}{{end}},
+and folds an event posted on more than one site into one row.
+
+It's refreshed a few times a day. This copy was made {{.M.Generated.Format "Mon Jan 2 2006, 3:04pm MST"}}
+and holds {{.M.Count}} events.
+
+## The files
+
+| File | What it is |
+|---|---|
+| [events.csv]({{.O.SiteURL}}/events.csv) | every event, one per row: opens in Excel, Numbers, Google Sheets |
+| [events.json]({{.O.SiteURL}}/events.json) | the same, as JSON (`meta` + `events`) |
+| [events.ics]({{.O.SiteURL}}/events.ics) | the same, as a calendar file |
+| [feed.xml]({{.O.SiteURL}}/feed.xml) | an Atom feed of the {{.FeedLen}} newest finds, for a feed reader |
+
+Links never change, so you can point a script, a spreadsheet or a feed reader
+at them. Please fetch them at most once an hour: they don't change faster.
+
+## The columns
+
+| Column | Meaning |
+|---|---|
+{{range .Fields}}| `{{index . 0}}` | {{index . 1}} |
+{{end}}
+## Using it
+
+**In a spreadsheet.** Open `events.csv`. Filter `city`, sort by `start`,
+search `title` and `excerpt`. `price` = `free` finds the free ones.
+
+**With an AI assistant.** Download `events.csv` and give it to the assistant
+with what you're after, in your own words. For example:
+
+> Here's a list of events near me. I'm a student into robotics and I don't
+> have a car. Which ones this month are free, easy to reach by transit, and
+> full of people building things? Give me the links.
+
+> I'm looking for work in biotech. Which of these would put me in a room with
+> people who hire? Say why for each, and skip anything that's mostly a sales
+> pitch (the `promo_score` column helps: 3 and up is mostly an ad).
+
+The `excerpt` is only the start of each description; the whole one is on the
+event's page (`url`).
+
+**In code.** With Python:
+
+```python
+import pandas as pd
+ev = pd.read_csv("{{.O.SiteURL}}/events.csv", parse_dates=["start", "end"])
+free = ev[ev.price == "free"]
+print(free[["start", "city", "title", "url"]])
+```
+
+With `jq`:
+
+```sh
+curl -s {{.O.SiteURL}}/events.json |
+  jq -r '.events[] | select(.title | test("hackathon"; "i")) | "\(.start)  \(.title)  \(.url)"'
+```
+
+**In a calendar.** Subscribe to `{{.O.SiteURL}}/events.ics` (Google Calendar:
+Other calendars → From URL). It's every event, which is a lot; the page can
+also save just the ones you filtered as an `.ics` to import.
+
+## What's left out
+
+- Private gatherings. A Partiful event at a home address is never listed.
+- Past events.
+- Anything about who runs this list or what they're going to.
+
+More on what's kept (nothing about you) and how to have an event removed:
+[About & privacy]({{.O.SiteURL}}/about.html).
+
+Each event belongs to the site and the people who posted it. Sign up, buy
+tickets and read the details on the event's own page.
+
+## Your own city
+
+`nearby` is open source: {{.O.RepoURL}}. Run it on your own computer, point it
+at your town and it makes the same list for you.
+{{if .O.Contact}}
+## Contact
+
+Spotted something wrong, or have an event that should be here? Email
+{{.O.Contact}}.
+{{end}}

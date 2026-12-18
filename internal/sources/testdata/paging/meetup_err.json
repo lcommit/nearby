@@ -1,0 +1,1 @@
+{"errors":[{"message":"Validation error (FieldUndefined@[recommendedEvents/edges/node/venue/lon])","extensions":{"classification":"ValidationError"}}]}

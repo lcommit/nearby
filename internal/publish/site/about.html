@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About & privacy · [[.O.Title]]</title>
+<meta name="description" content="What [[.O.Title]] is, where the events come from, and what it keeps about you: nothing.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Figtree";src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+:root{--bg:#071233;--bg2:#0a1f5c;--line:#1f3a85;--fg:#f4f7ff;--fg2:#c2cde6;--dim:#9fb0d6;--gold:#ffc23d;--blue:#3fb0ff}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--fg);font:17px/1.6 "Figtree",system-ui,sans-serif}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--bg2),var(--bg) 360px)}
+a{color:var(--blue)}
+a:hover{color:var(--fg)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.wrap{max-width:720px;margin:0 auto;padding:44px 20px 56px}
+.back{font:600 13px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--gold);text-decoration:none}
+.back:hover{color:var(--fg)}
+h1{font:700 clamp(30px,5.5vw,44px)/1.1 "Bricolage",system-ui,sans-serif;margin:16px 0 8px}
+h2{font:700 15px "JetBrains Mono",ui-monospace,monospace;color:var(--gold);margin:34px 0 6px;letter-spacing:.02em}
+p,li{color:var(--fg2)}
+ul{padding-left:1.2em}
+li{margin:4px 0}
+strong{color:var(--fg)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./">&larr; [[.O.Title]]</a>
+  <h1>About &amp; privacy</h1>
+  <p>[[.O.Title]] is one list of the public events in [[.O.Region]]: meetups, talks, hackathons, classes, markets, shows and parties. A small program called <code>nearby</code> reads the public listings on [[range $i, $s := .Names]][[if $i]], [[end]][[$s]][[end]], a few times a day, folds an event posted on more than one site into one entry, and publishes the result here.</p>
+
+  <h2>Your privacy</h2>
+  <ul>
+    <li><strong>Nothing is tracked.</strong> No cookies, no analytics, no ads, no accounts. The server keeps no record of visits.</li>
+    <li><strong>Filtering happens in your browser.</strong> Your searches and filters stay on your device; they're only in the page's address so you can share them.</li>
+    [[if .O.Contact]]<li><strong>If you email us</strong> at <a href="mailto:[[.O.Contact]]">[[.O.Contact]]</a>, we keep your message to reply to it, and use it for nothing else. Ask and we'll delete it.</li>[[end]]
+    <li>The links on each event take you to the site that posted it, which has its own privacy policy.</li>
+  </ul>
+
+  <h2>The events</h2>
+  <ul>
+    <li><strong>They're as listed, not checked.</strong> Times, places and prices can be wrong or change. Check the event's own page before you go, and sign up or buy tickets there.</li>
+    <li><strong>They belong to the people who posted them.</strong> Each entry keeps the basics (name, time, place, host, price), the start of its description, and links to every page that listed it. The full details stay on those pages.</li>
+    <li><strong>Private gatherings are left out.</strong> House parties and events at home addresses are never listed.</li>
+    <li>Listing an event isn't an endorsement of it, its host or its site.</li>
+  </ul>
+
+  <h2>Using the data</h2>
+  <p>You're welcome to download the list and use it however helps you: sort it, filter it, hand it to an AI assistant, put it on a calendar. The <a href="README.md">README</a> shows how. Please fetch the files at most once an hour, and when you share events, link to their own pages.</p>
+
+  <h2>Removing an event</h2>
+  <p>Organized an event and don't want it here?[[if .O.Contact]] Email <a href="mailto:[[.O.Contact]]">[[.O.Contact]]</a> with its link and we'll take it off, usually within a day.[[else]] Let us know and we'll take it off.[[end]] The same goes for anything listed by mistake.</p>
+
+  <h2>Your own city</h2>
+  <p><code>nearby</code> is open source: <a href="[[.O.RepoURL]]">[[.O.RepoURL]]</a>. Run it on your own computer for your own town.</p>
+
+  <footer>From [[if .O.FromURL]]<a href="[[.O.FromURL]]">[[.O.From]]</a>[[else]][[.O.From]][[end]].</footer>
+</div>
+</body>
+</html>

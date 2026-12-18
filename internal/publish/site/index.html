@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[[.O.Title]]</title>
+<meta name="description" content="Every public event in [[.O.Region]], in one list you can filter, download as CSV or JSON, or subscribe to.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/atom+xml" title="[[.O.Title]]: newly found" href="feed.xml">
+<style>
+@font-face{font-family:"Figtree";src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+:root{
+  --bg:#071233;--bg2:#0a1f5c;--card:#0d2160;--line:#1f3a85;
+  --fg:#f4f7ff;--fg2:#c2cde6;--dim:#9fb0d6;
+  --gold:#ffc23d;--blue:#3fb0ff;--green:#6ee05a;--purple:#b77bff;
+  --body:"Figtree",system-ui,sans-serif;--disp:"Bricolage","Avenir Next",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--fg);font:16px/1.5 var(--body);overflow-x:hidden}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--bg2),var(--bg) 420px)}
+a{color:var(--blue)}
+a:hover{color:var(--fg)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header{padding:44px 0 18px}
+.from{font:600 13px/1 var(--mono);color:var(--gold);letter-spacing:.04em;text-decoration:none}
+.from:hover{color:var(--fg)}
+h1{font:700 clamp(32px,6vw,52px)/1.05 var(--disp);margin:14px 0 10px;letter-spacing:-.01em}
+.lede{color:var(--fg2);max-width:640px;margin:0}
+.stamp{font:13px var(--mono);color:var(--dim);margin-top:10px}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0;padding:0;list-style:none}
+.files a,.files button{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;
+  background:#0b1b4d;color:var(--fg);font:600 13px var(--body);text-decoration:none;cursor:pointer}
+.files a:hover,.files button:hover{border-color:var(--gold);color:var(--gold)}
+.files .k{font:12px var(--mono);color:var(--dim)}
+.controls{position:sticky;top:0;z-index:5;background:rgba(7,18,51,.94);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);padding:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=search],select{background:#0b1b4d;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:15px var(--body)}
+input[type=search]{flex:1 1 260px;min-width:0}
+select{flex:0 1 auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:#0b1b4d;color:var(--fg2);border:0;padding:8px 11px;font:600 13px var(--body);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--gold);color:#071233}
+label.chk{display:inline-flex;gap:6px;align-items:center;color:var(--fg2);font-size:14px;cursor:pointer;white-space:nowrap}
+.count{font:13px var(--mono);color:var(--dim);margin-top:8px}
+.count button{background:none;border:0;color:var(--blue);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+main{padding:8px 0 40px}
+h2.day{font:700 15px var(--mono);color:var(--gold);margin:26px 0 8px;letter-spacing:.02em}
+.ev{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:8px 0}
+.ev h3{margin:0;font:650 17px/1.3 var(--body)}
+.ev h3 a{color:var(--fg);text-decoration:none}
+.ev h3 a:hover{color:var(--gold);text-decoration:underline}
+.ev{overflow-wrap:anywhere}
+.meta{font:13px/1.5 var(--mono);color:var(--fg2);margin-top:4px}
+.meta .t{color:var(--fg)}
+.meta .free{color:var(--green)}
+.ex{color:var(--fg2);font-size:14.5px;margin:8px 0 0}
+.foot{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font:12px var(--mono);color:var(--dim)}
+.foot a{color:var(--dim)}
+.foot a:hover{color:var(--fg)}
+.tag{color:var(--purple)}
+.promo{color:#ff9a9a}
+.more{display:block;margin:20px auto;background:#0b1b4d;border:1px solid var(--line);color:var(--fg);padding:10px 18px;border-radius:999px;font:600 14px var(--body);cursor:pointer}
+.more:hover{border-color:var(--gold);color:var(--gold)}
+.empty{color:var(--dim);padding:40px 0;text-align:center}
+.own{border:1px dashed var(--line);border-radius:14px;padding:16px;margin:30px 0 0;color:var(--fg2)}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--dim);font-size:14px}
+footer p{margin:6px 0}
+@media (max-width:600px){.seg button{padding:8px 8px}header{padding-top:28px}.controls{position:static}}
+@media (prefers-reduced-motion:no-preference){.ev{transition:border-color .15s}.ev:hover{border-color:#2d4fae}}
+</style>
+</head>
+<body data-tz="[[.O.TZ]]" data-site="[[.O.SiteURL]]" data-names="[[.NamesJSON]]">
+<div class="wrap">
+<header>
+  [[if .O.FromURL]]<a class="from" href="[[.O.FromURL]]">&gt;_ [[.O.From]]</a>[[else]]<span class="from">&gt;_ [[.O.From]]</span>[[end]]
+  <h1>[[.O.Title]]</h1>
+  <p class="lede">Every public event we could find in [[.O.Region]]: meetups, talks, hackathons, classes, markets, shows and parties, from [[range $i, $s := .Names]][[if $i]], [[end]][[$s]][[end]]. Filter it here, or take the whole list and sort it your own way.</p>
+  <p class="stamp" id="stamp">[[.M.Count]] events · updated [[.M.Generated.Format "Mon Jan 2, 3:04pm"]]</p>
+  <ul class="files">
+    <li><a href="events.csv" download>Spreadsheet <span class="k">.csv</span></a></li>
+    <li><a href="events.json">Data <span class="k">.json</span></a></li>
+    <li><a href="events.ics" id="subscribe">Calendar <span class="k">.ics</span></a></li>
+    <li><a href="feed.xml">New events feed <span class="k">atom</span></a></li>
+    <li><a href="README.md">How to use the data <span class="k">readme</span></a></li>
+  </ul>
+</header>
+</div>
+
+<div class="controls">
+  <div class="wrap">
+    <div class="row">
+      <input type="search" id="q" placeholder="Search: hackathon, biotech, run club, speed dating…" aria-label="Search events">
+      <select id="city" aria-label="City"><option value="">Every city</option></select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="seg" role="group" aria-label="When">
+        <button data-when="today">Today</button><button data-when="weekend">Weekend</button><button data-when="7">7 days</button><button data-when="30">30 days</button><button data-when="all">All</button>
+      </div>
+      <select id="src" aria-label="Site"><option value="">Every site</option></select>
+      <label class="chk"><input type="checkbox" id="free"> Free</label>
+      <label class="chk"><input type="checkbox" id="promo"> Show ads &amp; attractions</label>
+    </div>
+    <div class="count" id="count" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="wrap">
+<main id="list"><p class="empty">Loading the list…</p></main>
+
+<div class="own">
+  <strong>Not in [[.O.Region]]?</strong> The list comes from <code>nearby</code>, a small open-source program you run on your own computer: point it at your town and it finds the same kinds of events there.
+  Get it at <a href="[[.O.RepoURL]]">[[.O.RepoURL]]</a>.
+</div>
+
+<footer>
+  <p>Each event belongs to the site and the people who posted it: sign up and read the details on its own page. Private gatherings and house parties are left out.</p>
+  [[if .O.Contact]]<p>Something wrong, or an event that should be here? <a href="mailto:[[.O.Contact]]">[[.O.Contact]]</a></p>[[end]]
+  <p>From [[if .O.FromURL]]<a href="[[.O.FromURL]]">[[.O.From]]</a>[[else]][[.O.From]][[end]] · <a href="about.html">About &amp; privacy</a> · <a href="README.md">Using the data</a></p>
+</footer>
+</div>
+
+<script>
+(() => {
+  const TZ = document.body.dataset.tz || "America/Los_Angeles";
+  const SITE = document.body.dataset.site || location.origin;
+  const PAGE = 150;
+  const NAMES = JSON.parse(document.body.dataset.names || "{}");
+  const $ = id => document.getElementById(id);
+  const dayKey = d => new Intl.DateTimeFormat("en-CA", {timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit"}).format(d);
+  const dayName = new Intl.DateTimeFormat("en-US", {timeZone: TZ, weekday: "long", month: "short", day: "numeric"});
+  const timeFmt = new Intl.DateTimeFormat("en-US", {timeZone: TZ, hour: "numeric", minute: "2-digit"});
+  const shortDay = new Intl.DateTimeFormat("en-US", {timeZone: TZ, month: "short", day: "numeric"});
+  const weekday = d => new Intl.DateTimeFormat("en-US", {timeZone: TZ, weekday: "short"}).format(d);
+
+  let all = [], shown = PAGE, view = [];
+  const st = {q: "", city: "", src: "", when: "7", free: false, promo: false};
+
+  function readHash() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    for (const k of ["q", "city", "src", "when"]) if (h.has(k)) st[k] = h.get(k);
+    st.free = h.get("free") === "1"; st.promo = h.get("promo") === "1";
+  }
+  function writeHash() {
+    const h = new URLSearchParams();
+    if (st.q) h.set("q", st.q);
+    if (st.city) h.set("city", st.city);
+    if (st.src) h.set("src", st.src);
+    if (st.when !== "7") h.set("when", st.when);
+    if (st.free) h.set("free", "1");
+    if (st.promo) h.set("promo", "1");
+    const s = h.toString();
+    history.replaceState(null, "", s ? "#" + s : location.pathname + location.search);
+  }
+  function sync() {
+    $("q").value = st.q; $("city").value = st.city; $("src").value = st.src;
+    $("free").checked = st.free; $("promo").checked = st.promo;
+    for (const b of document.querySelectorAll("[data-when]")) b.setAttribute("aria-pressed", String(b.dataset.when === st.when));
+  }
+
+  // the window [from, to) for "when", as dates
+  function windowOf(when) {
+    const now = new Date();
+    const today = dayKey(now);
+    const plusDays = n => { const d = new Date(now); d.setDate(d.getDate() + n); return dayKey(d); };
+    if (when === "today") return [today, plusDays(1)];
+    if (when === "weekend") {
+      // this Fri–Sun (or the rest of it, when it's already the weekend)
+      const w = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(weekday(now));
+      const toFri = w === 0 ? -2 : w === 6 ? -1 : 5 - w;
+      return [toFri < 0 ? today : plusDays(toFri), plusDays(w === 0 ? 1 : 7 - w + 1)];
+    }
+    if (when === "all") return [today, "9999"];
+    return [today, plusDays(Number(when))];
+  }
+
+  function words(s) { return s.toLowerCase().split(/\s+/).filter(Boolean); }
+
+  function apply() {
+    const [from, to] = windowOf(st.when);
+    const ws = words(st.q);
+    view = all.filter(e => {
+      if (!st.promo && e.promo_score >= 3) return false;
+      if (st.free && !/^free$/i.test(e.price || "")) return false;
+      if (st.city && e.city !== st.city) return false;
+      if (st.src && e.source !== st.src && !(e.also_urls || []).some(u => u.includes(st.src))) return false;
+      if (e._start >= to || e._end < from) return false;
+      if (ws.length && !ws.every(w => e._text.includes(w))) return false;
+      return true;
+    });
+    shown = PAGE;
+    render();
+    writeHash();
+  }
+
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) if (v != null) n.setAttribute(k, v);
+    for (const k of kids) if (k != null && k !== "") n.append(k);
+    return n;
+  }
+  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } }
+
+  function card(e) {
+    const s = new Date(e.start);
+    const when = e.date_only ? "all day" : timeFmt.format(s) + (e.end && dayKey(new Date(e.end)) === dayKey(s) ? "–" + timeFmt.format(new Date(e.end)) : "");
+    const meta = el("div", {class: "meta"}, el("span", {class: "t"}, when));
+    const place = [e.venue, e.city && !(e.venue || "").includes(e.city) ? e.city : ""].filter(Boolean).join(", ");
+    if (e.online) meta.append(" · online");
+    if (place) meta.append(" · " + place);
+    if (e.price) meta.append(" · ", el("span", {class: /^free$/i.test(e.price) ? "free" : ""}, e.price));
+    if (e.host) meta.append(" · by " + e.host);
+    const foot = el("div", {class: "foot"}, el("a", {href: e.url, rel: "noopener"}, host(e.url)));
+    for (const u of (e.also_urls || []).slice(0, 3)) foot.append(el("a", {href: u, rel: "noopener"}, host(u)));
+    if (e.series) foot.append(el("span", null, e.series));
+    if (e.rsvps) foot.append(el("span", null, e.rsvps + " going"));
+    if (e.promo_score >= 3) foot.append(el("span", {class: "promo", title: (e.promo_reasons || []).join("; ")}, "promotional"));
+    return el("article", {class: "ev"},
+      el("h3", null, el("a", {href: e.url, rel: "noopener"}, e.title)),
+      meta,
+      e.excerpt ? el("p", {class: "ex"}, e.excerpt) : null,
+      foot);
+  }
+
+  function render() {
+    const list = $("list");
+    list.replaceChildren();
+    const n = view.length;
+    $("count").replaceChildren(n === 1 ? "1 event" : n + " events", " · ",
+      Object.assign(el("button", {type: "button"}, "save these to a calendar (.ics)"), {onclick: saveICS}),
+      " · ", Object.assign(el("button", {type: "button"}, "as a spreadsheet (.csv)"), {onclick: saveCSV}));
+    if (!n) { list.append(el("p", {class: "empty"}, "Nothing matches. Try a longer time span or fewer words.")); return; }
+    const today = dayKey(new Date());
+    let last = "";
+    for (const e of view.slice(0, shown)) {
+      const k = e._start < today ? "ongoing" : e._start;
+      if (k !== last) {
+        last = k;
+        const label = k === "ongoing" ? "Already on" : k === today ? "Today · " + dayName.format(new Date(e.start)) : dayName.format(new Date(e.start));
+        list.append(el("h2", {class: "day"}, label));
+      }
+      list.append(card(e));
+    }
+    if (n > shown) {
+      const b = el("button", {class: "more", type: "button"}, `Show more (${n - shown} left)`);
+      b.onclick = () => { shown += PAGE * 2; render(); };
+      list.append(b);
+    }
+  }
+
+  // the filtered events as files, made here in the browser
+  function download(name, type, body) {
+    const a = el("a", {href: URL.createObjectURL(new Blob([body], {type})), download: name});
+    document.body.append(a); a.click(); a.remove();
+  }
+  const icsEsc = s => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const utc = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  function fold(line) {
+    const out = []; let cur = "", n = 0;
+    for (const ch of line) {
+      const l = new TextEncoder().encode(ch).length;
+      if (n + l > 75) { out.push(cur); cur = " "; n = 1; }
+      cur += ch; n += l;
+    }
+    out.push(cur); return out.join("\r\n");
+  }
+  function saveICS() {
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//nearby//public list//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+    const stamp = utc(new Date()), h = host(SITE);
+    for (const e of view) {
+      const s = new Date(e.start);
+      L.push("BEGIN:VEVENT", "UID:" + icsEsc(e.id) + "@" + h, "DTSTAMP:" + stamp);
+      if (e.date_only) {
+        const d = e.start.slice(0, 10).replace(/-/g, "");
+        const n = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8) + 1));
+        L.push("DTSTART;VALUE=DATE:" + d, "DTEND;VALUE=DATE:" + n.toISOString().slice(0, 10).replace(/-/g, ""));
+      } else {
+        let en = e.end ? new Date(e.end) : null;
+        if (!en || en <= s) en = new Date(s.getTime() + 2 * 3600e3);
+        L.push("DTSTART:" + utc(s), "DTEND:" + utc(en));
+      }
+      L.push("SUMMARY:" + icsEsc(e.title));
+      const loc = [e.venue, e.address].filter(Boolean).join(", ");
+      if (loc) L.push("LOCATION:" + icsEsc(loc));
+      L.push("DESCRIPTION:" + icsEsc([e.excerpt, e.host && "Host: " + e.host, e.price, e.url].filter(Boolean).join("\n\n")));
+      L.push("URL:" + e.url, "END:VEVENT");
+    }
+    L.push("END:VCALENDAR");
+    download("events.ics", "text/calendar", L.map(fold).join("\r\n") + "\r\n");
+  }
+  function saveCSV() {
+    const cols = ["start", "end", "title", "city", "venue", "address", "host", "price", "excerpt", "url", "source"];
+    const q = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const body = [cols.join(",")].concat(view.map(e => cols.map(c => q(e[c])).join(","))).join("\r\n");
+    download("events.csv", "text/csv", "\uFEFF" + body + "\r\n");
+  }
+
+  function fillSelect(sel, counts) {
+    for (const [v, n] of [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])))
+      sel.append(el("option", {value: v}, `${NAMES[v] || v} (${n})`));
+  }
+
+  async function load() {
+    const r = await fetch("events.json", {cache: "no-cache"});
+    if (!r.ok) throw new Error(r.status);
+    const doc = await r.json();
+    all = doc.events.map(e => Object.assign(e, {
+      _start: dayKey(new Date(e.start)),
+      _end: dayKey(new Date(e.end || e.start)),
+      _text: [e.title, e.venue, e.city, e.host, e.category, (e.tags || []).join(" "), e.excerpt, e.series].join(" ").toLowerCase(),
+    }));
+    const cities = new Map(), srcs = new Map();
+    for (const e of all) {
+      if (e.city) cities.set(e.city, (cities.get(e.city) || 0) + 1);
+      srcs.set(e.source, (srcs.get(e.source) || 0) + 1);
+    }
+    fillSelect($("city"), cities);
+    fillSelect($("src"), srcs);
+    const g = new Date(doc.meta.generated);
+    $("stamp").textContent = `${doc.meta.count} events · updated ${shortDay.format(g)}, ${timeFmt.format(g)}`;
+    sync();
+    apply();
+  }
+
+  readHash();
+  sync();
+  let t;
+  $("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { st.q = $("q").value.trim(); apply(); }, 120); });
+  $("city").onchange = () => { st.city = $("city").value; apply(); };
+  $("src").onchange = () => { st.src = $("src").value; apply(); };
+  $("free").onchange = () => { st.free = $("free").checked; apply(); };
+  $("promo").onchange = () => { st.promo = $("promo").checked; apply(); };
+  for (const b of document.querySelectorAll("[data-when]")) b.onclick = () => { st.when = b.dataset.when; sync(); apply(); };
+  $("subscribe").title = "Subscribe in a calendar app with this link: " + SITE + "/events.ics";
+  load().catch(err => { $("list").replaceChildren(el("p", {class: "empty"}, "The list didn't load (" + err.message + "). Try again in a minute.")); });
+})();
+</script>
+</body>
+</html>

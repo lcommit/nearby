@@ -1,0 +1,5 @@
+{"data":{"result":{"pageInfo":{"hasNextPage":false,"endCursor":"MzE3NTM0MzE3"},"totalCount":3,"edges":[
+{"node":{"id":"103","title":"Ecstatic Dance","dateTime":"2026-12-12T19:30:00-08:00","endTime":"2026-12-12T22:00:00-08:00","description":"","eventType":"PHYSICAL","eventUrl":"https://www.meetup.com/dance/events/103/","status":"ACTIVE","group":{"id":"3","name":"Dance Collective","urlname":"dance"},"rsvps":{"totalCount":30},"venue":{"name":"Dance Hall","address":"","city":"Seattle","state":"WA","lat":47.62,"lon":-122.33}}},
+{"node":{"id":"104","title":"Called off","dateTime":"2026-12-12T19:30:00-08:00","eventType":"PHYSICAL","eventUrl":"https://www.meetup.com/x/events/104/","status":"CANCELLED","group":{"id":"4","name":"X","urlname":"x"}}},
+{"node":{"id":"105","title":"Over already","dateTime":"2026-12-11T08:00:00-08:00","endTime":"2026-12-11T09:00:00-08:00","eventType":"PHYSICAL","eventUrl":"https://www.meetup.com/x/events/105/","status":"ACTIVE","group":{"id":"4","name":"X","urlname":"x"}}}
+]}}}

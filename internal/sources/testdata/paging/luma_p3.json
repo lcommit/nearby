@@ -1,0 +1,3 @@
+{"entries":[
+{"event":{"api_id":"evt-5","name":"Next Week","start_at":"2026-12-18T18:00:00.000Z","end_at":"2026-12-18T19:00:00.000Z","url":"nw","location_type":"offline","geo_address_info":{},"coordinate":{"latitude":47.60,"longitude":-122.33}},"calendar":{"api_id":"cal-3","name":"Hackers","is_personal":false},"hosts":[],"guest_count":5}
+],"has_more":false,"next_cursor":""}

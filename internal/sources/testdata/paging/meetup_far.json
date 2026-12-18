@@ -1,0 +1,3 @@
+{"data":{"result":{"pageInfo":{"hasNextPage":false,"endCursor":"MQ=="},"totalCount":1,"edges":[
+{"node":{"id":"201","title":"Poetry Salon","dateTime":"2026-12-20T18:00:00-08:00","eventType":"PHYSICAL","eventUrl":"https://www.meetup.com/salon/events/201/","status":"ACTIVE","group":{"id":"5","name":"Salon","urlname":"salon"},"venue":{"name":"Library","city":"Ballard","lat":47.668,"lon":-122.384}}}
+]}}}

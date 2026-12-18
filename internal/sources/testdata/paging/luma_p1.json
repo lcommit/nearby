@@ -1,0 +1,4 @@
+{"entries":[
+{"event":{"api_id":"evt-1","name":"Founders Coffee","start_at":"2026-12-11T23:00:00.000Z","end_at":"2026-12-12T01:00:00.000Z","url":"coffee","location_type":"offline","geo_address_info":{"address":"Cafe","city_state":"Seattle, WA","full_address":"1 Main St, Seattle"},"coordinate":{"latitude":47.60,"longitude":-122.33}},"calendar":{"api_id":"cal-1","name":"Founders Club","is_personal":false},"hosts":[],"guest_count":20},
+{"event":{"api_id":"evt-2","name":"Saturday Run","start_at":"2026-12-12T17:00:00.000Z","end_at":"2026-12-12T18:00:00.000Z","url":"run","location_type":"offline","geo_address_info":{},"coordinate":{"latitude":47.60,"longitude":-122.33}},"calendar":{"api_id":"cal-2","name":"Run Club","is_personal":false},"hosts":[],"guest_count":40}
+],"has_more":true,"next_cursor":"c2"}

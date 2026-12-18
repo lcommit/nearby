@@ -1,0 +1,67 @@
+# nearby: events near you, now and soon.
+# Copy to ~/.config/nearby/config.toml (or run `nearby init`, which writes
+# one like it for your town). Everything but [place] is optional.
+
+# Where you are. nearby never guesses this on its own; `nearby where` can
+# suggest it from your internet address, only when you ask.
+# The example point is Springfield's Illinois State Capitol.
+[place]
+city = "Springfield"
+region = "Illinois"   # state or region
+lat = 39.7984
+lon = -89.6544
+tz = "America/Chicago"
+
+# How far around you (km) and how many days ahead to look.
+radius_km = 25
+days = 14
+
+# The sites to read. Funcheap only reads near San Francisco, and Partiful
+# only near San Francisco, Los Angeles and New York; elsewhere they skip
+# themselves. "local" is your city's DoStuff site (Do512, DoNYC, Do312…)
+# when there is one.
+sources = ["luma", "meetup", "eventbrite", "allevents", "local", "funcheap", "partiful"]
+
+# More DoStuff city sites to read, by host name.
+# local = ["do512.com"]
+
+# At most how many events one search on a site pages through (default 500).
+# per_query = 200
+
+# More towns to look in besides yours. Each one is more requests per sync,
+# so keep the list short.
+# [[area]]
+# city = "Champaign"
+# region = "Illinois"
+# lat = 40.1164
+# lon = -88.2434
+
+# Lenses are topics you can narrow the list to (l in the app). Words match
+# an event's title, host, category and tags; phrases (with a space) its
+# description too. The first two words, or `search`, are also asked of the
+# sites. Leave all [[lens]] blocks out to get the defaults: Tech, Music,
+# Outdoors, Food, Arts, Community.
+[[lens]]
+name = "Tech"
+words = ["tech", "hackathon", "coding", "developer", "startup", "maker"]
+search = ["tech", "hackathon"]
+
+[[lens]]
+name = "Music"
+words = ["live music", "concert", "open mic", "jam", "choir"]
+search = ["live music", "open mic"]
+
+[[lens]]
+name = "Outdoors"
+words = ["hike", "hiking", "bike", "cycling", "kayak", "outdoor", "park", "run club"]
+search = ["hiking", "outdoors"]
+
+# What a published site says about itself (nearby publish DIR).
+# [publish]
+# dir = "/srv/events"
+# title = "Springfield events"
+# region = "Springfield"
+# site_url = "https://events.example.com"
+# contact = "events@example.com"
+# from = "Your Name"
+# from_url = "https://example.com"

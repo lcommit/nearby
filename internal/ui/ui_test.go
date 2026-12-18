@@ -1,0 +1,175 @@
+package ui
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/lcommit/nearby/internal/config"
+	"github.com/lcommit/nearby/internal/event"
+	"github.com/lcommit/nearby/internal/place"
+	"github.com/lcommit/nearby/internal/store"
+)
+
+var chicago, _ = time.LoadLocation("America/Chicago")
+
+// Friday Dec 11 2026, 2 pm in Chicago.
+var now = time.Date(2026, 12, 11, 14, 0, 0, 0, chicago)
+
+func fixture(t *testing.T) *Model {
+	t.Helper()
+	t.Setenv("NEARBY_DATA", t.TempDir())
+	here := place.Place{City: "Chicago", Region: "Illinois", State: "IL", Country: "US", Lat: 41.8837, Lon: -87.6319, TZ: "America/Chicago"}
+	at := func(days, hour int) time.Time { return time.Date(2026, 12, 11+days, hour, 0, 0, 0, chicago) }
+	evs := []*event.Event{
+		{ID: "luma:1", Source: "luma", Title: "Board Game Night", Start: at(0, 19), Venue: "Public Library", Price: "free", URL: "https://example.com/1",
+			Host: "Game Night Crew", Desc: "Bring a game or learn one.", Also: []string{"https://example.com/1b"},
+			Postings: []*event.Event{{ID: "luma:1", Source: "luma", URL: "https://example.com/1"}, {ID: "meetup:1", Source: "meetup", URL: "https://example.com/1b"}}},
+		{ID: "meetup:2", Source: "meetup", Title: "Saturday Trail Walk", Start: at(1, 9), Venue: "Lakefront Trail", URL: "https://example.com/2"},
+		{ID: "eventbrite:3", Source: "eventbrite", Title: "Open Mic Night", Start: at(4, 20), Price: "$10", URL: "https://example.com/3"},
+		{ID: "eventbrite:4", Source: "eventbrite", Title: "Wealth Building Seminar", Start: at(1, 18), Promo: 5, Why: []string{"+3 a sales pitch"}, URL: "https://example.com/4"},
+		{ID: "luma:5", Source: "luma", Title: "Last Week's Party", Start: at(-7, 20), URL: "https://example.com/5"},
+	}
+	if err := store.SaveSnapshot(&store.Snapshot{Place: here, SyncedAt: now.Add(-time.Hour), Events: evs,
+		Sources: map[string]store.SourceResult{"luma": {N: 2}, "meetup": {N: 1}}}); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Default()
+	cfg.Place = &here
+	m := New(cfg)
+	m.now = func() time.Time { return now }
+	m.refilter()
+	m.w, m.h = 100, 30
+	return m
+}
+
+func press(m *Model, keys ...string) {
+	for _, k := range keys {
+		m.key(k)
+	}
+}
+
+func render(m *Model) string { return ansi.Strip(m.View().Content) }
+
+func TestListGroupsByDayAndHidesPromoAndPast(t *testing.T) {
+	m := fixture(t)
+	s := render(m)
+	for _, want := range []string{"Today · Fri Dec 11", "Tomorrow · Sat Dec 12", "Tuesday Dec 15", "Board Game Night", "Open Mic Night", "? help"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("list lacks %q:\n%s", want, s)
+		}
+	}
+	for _, bad := range []string{"Wealth Building", "Last Week"} {
+		if strings.Contains(s, bad) {
+			t.Errorf("list shows %q", bad)
+		}
+	}
+	press(m, "p")
+	if !strings.Contains(render(m), "Wealth Building") {
+		t.Error("p should show promotional events")
+	}
+}
+
+func TestFilters(t *testing.T) {
+	m := fixture(t)
+	press(m, "t") // today
+	if len(m.evs) != 1 || m.evs[0].ID != "luma:1" {
+		t.Fatalf("today: %d", len(m.evs))
+	}
+	press(m, "t") // weekend: Fri 5pm to Sunday
+	if len(m.evs) != 2 {
+		t.Fatalf("weekend: %d", len(m.evs))
+	}
+	press(m, "t", "t", "f") // all, free only
+	if m.f.When != All || len(m.evs) != 1 {
+		t.Fatalf("free: %d", len(m.evs))
+	}
+	press(m, "f", "/", "o", "p", "e", "n", "enter")
+	if len(m.evs) != 1 || m.evs[0].Title != "Open Mic Night" {
+		t.Fatalf("search: %v", m.evs)
+	}
+	press(m, "esc")
+	if len(m.evs) != 3 {
+		t.Fatalf("esc should clear the search: %d", len(m.evs))
+	}
+	press(m, "l") // the first lens: Tech
+	if m.f.Lens != "Tech" {
+		t.Fatalf("lens %q", m.f.Lens)
+	}
+}
+
+func TestDetailOpenAndBack(t *testing.T) {
+	m := fixture(t)
+	var opened string
+	old := OpenURL
+	OpenURL = func(u string) error { opened = u; return nil }
+	t.Cleanup(func() { OpenURL = old })
+	press(m, "enter")
+	s := render(m)
+	for _, want := range []string{"Board Game Night", "Game Night Crew", "free", "Bring a game", "https://example.com/1", "https://example.com/1b", "? help"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("detail lacks %q:\n%s", want, s)
+		}
+	}
+	press(m, "o")
+	if opened != "https://example.com/1" {
+		t.Fatalf("opened %q", opened)
+	}
+	press(m, "?")
+	if !strings.Contains(render(m), "this help") {
+		t.Fatal("? should show help")
+	}
+	press(m, "esc", "esc")
+	if m.screen != listScreen {
+		t.Fatal("esc should go back to the list")
+	}
+	if cmd := m.key("q"); cmd == nil {
+		t.Fatal("q should quit")
+	} else if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("q should quit")
+	}
+}
+
+func TestSyncInBackground(t *testing.T) {
+	m := fixture(t)
+	old := SyncFunc
+	ran := false
+	SyncFunc = func(config.Config) error { ran = true; return nil }
+	t.Cleanup(func() { SyncFunc = old })
+	cmd := m.key("s")
+	if cmd == nil || !m.syncing {
+		t.Fatal("s should start a sync")
+	}
+	m.Update(cmd())
+	if !ran || m.syncing {
+		t.Fatal("the sync should run and finish")
+	}
+}
+
+func TestFooterFitsAndEndsInHelp(t *testing.T) {
+	m := fixture(t)
+	t.Cleanup(func() {
+		if listHints[len(listHints)-1][0] != "q" {
+			t.Error("footer changed listHints")
+		}
+	})
+	for _, w := range []int{20, 40, 60, 200, 30, 200} {
+		m.w = w
+		f := ansi.Strip(m.footer(listHints))
+		if ansi.StringWidth(f) > w || !strings.HasSuffix(f, "? help") || strings.Count(f, "? help") != 1 {
+			t.Errorf("width %d: %q", w, f)
+		}
+	}
+}
+
+func TestEmptyFirstRun(t *testing.T) {
+	t.Setenv("NEARBY_DATA", t.TempDir())
+	m := New(config.Default())
+	m.w, m.h = 80, 20
+	if s := render(m); !strings.Contains(s, "No events yet") {
+		t.Fatalf("%s", s)
+	}
+}
