@@ -101,6 +101,8 @@ func (m *Model) emptyLines() []string {
 	switch {
 	case m.snap == nil:
 		return []string{"", "  No events yet. Press " + m.st.key.Render("s") + " to look for some (it takes a minute or two)."}
+	case !m.showDismissed && m.dismissedHere() > 0 && len(m.f.Words) == 0:
+		return []string{"", "  You've dismissed everything here. " + m.st.key.Render("X") + " shows them again; " + m.st.key.Render("t") + " picks other days."}
 	case len(m.f.Words) > 0 || m.f.Lens != "" || m.f.Free || m.f.When != All:
 		return []string{"", "  Nothing matches. " + m.st.key.Render("esc") + " clears the search; " + m.st.key.Render("t l f") + " change the filters."}
 	}
@@ -126,6 +128,13 @@ func (m *Model) header() string {
 	if m.f.ShowPromo {
 		on = append(on, "+promotional")
 	}
+	if n := m.dismissedHere(); n > 0 {
+		if m.showDismissed {
+			on = append(on, fmt.Sprintf("+%d dismissed", n))
+		} else {
+			on = append(on, fmt.Sprintf("%d dismissed", n))
+		}
+	}
 	if len(m.f.Words) > 0 {
 		on = append(on, "“"+strings.Join(m.f.Words, " ")+"”")
 	}
@@ -150,6 +159,10 @@ func (m *Model) row(e *event.Event, selected bool, now time.Time) string {
 		extra = append(extra, "promotional")
 	}
 	title := e.Title
+	_, gone := m.dismissed[e.ID]
+	if gone {
+		title = "✕ " + title
+	}
 	rest := strings.Join(extra, " · ")
 	avail := max(10, m.w-2-8-1)
 	if lipgloss.Width(title)+2+lipgloss.Width(rest) > avail {
@@ -160,6 +173,9 @@ func (m *Model) row(e *event.Event, selected bool, now time.Time) string {
 	line := "  " + when + " " + title
 	if rest != "" && restW > 3 {
 		line += "  " + m.st.dim.Render(ansi.Truncate(rest, restW, "…"))
+	}
+	if gone && !selected {
+		line = m.st.dim.Render(ansi.Strip(line))
 	}
 	if selected {
 		line = m.st.sel.Render(pad("▌ "+strings.TrimPrefix(line, "  "), m.w))
@@ -323,6 +339,9 @@ var helpKeys = [][2]string{
 	{"l", "lens: every topic, or one from your config"},
 	{"f", "free events only"},
 	{"p", "show promotional listings too (hidden by default)"},
+	{"x", "dismiss the event (out of your list; on this computer only)"},
+	{"u", "undo the last dismiss"},
+	{"X", "show dismissed events (✕); x on one brings it back"},
 	{"s", "look for events now, in the background"},
 	{"n N", "next / previous event (in details)"},
 	{"esc", "back"},
@@ -388,7 +407,7 @@ func (m *Model) pickerView() string {
 	return strings.Join(append(b, m.statusLine(), m.footer(hints)), "\n")
 }
 
-var listHints = [][2]string{{"enter", "details"}, {"o", "open"}, {"/", "search"}, {"t", "when"}, {"l", "lens"}, {"f", "free"}, {"p", "promo"}, {"s", "sync"}, {"q", "quit"}}
+var listHints = [][2]string{{"enter", "details"}, {"o", "open"}, {"x", "dismiss"}, {"/", "search"}, {"t", "when"}, {"l", "lens"}, {"f", "free"}, {"p", "promo"}, {"s", "sync"}, {"q", "quit"}}
 var detailHints = [][2]string{{"o", "open"}, {"j k", "scroll"}, {"n N", "next/prev"}, {"esc", "back"}, {"q", "quit"}}
 
 // footer is the hints that fit in the width, always ending in "? help":

@@ -61,6 +61,9 @@ In the list:
 | `enter` | the event's details: time, place, host, price, description, every page that listed it |
 | `o` | open the event's page in your browser |
 | `/` | search; `esc` clears it |
+| `x` | dismiss the event: out of your list (kept on your computer only, forgotten after the event) |
+| `u` | undo the last dismiss |
+| `X` | show dismissed events again (✕); `x` on one brings it back |
 | `t` | when: any time, today, tomorrow, this weekend, the next 7 or 30 days, or days you type (`dec 20`, `dec 20 - 27`, `12/20 to 1/3`) |
 | `l` | lens: every topic, or one of yours |
 | `f` | free events only |

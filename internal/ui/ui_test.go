@@ -233,3 +233,58 @@ func TestParseDates(t *testing.T) {
 		}
 	}
 }
+
+func TestDismiss(t *testing.T) {
+	m := fixture(t)
+	if len(m.evs) != 3 {
+		t.Fatalf("start: %d", len(m.evs))
+	}
+	first := m.evs[0].ID
+	press(m, "x")
+	if len(m.evs) != 2 || m.evs[0].ID == first {
+		t.Fatalf("x should take the event out: %v", m.evs)
+	}
+	if !strings.Contains(render(m), "1 dismissed") {
+		t.Errorf("the header should count it:\n%s", render(m))
+	}
+	// it's kept on disk for the next start
+	if d := store.LoadDismissed(now); len(d) != 1 {
+		t.Fatalf("dismissed.json: %v", d)
+	}
+	press(m, "u")
+	if len(m.evs) != 3 || m.evs[m.cur].ID != first {
+		t.Fatalf("u should bring it back, selected: %v", m.evs)
+	}
+	press(m, "u")
+	if len(m.evs) != 3 {
+		t.Fatal("a second u has nothing to undo")
+	}
+	press(m, "x", "X")
+	if len(m.evs) != 3 || !strings.Contains(render(m), "✕ ") || !strings.Contains(render(m), "+1 dismissed") {
+		t.Fatalf("X should show dismissed ones, marked:\n%s", render(m))
+	}
+	for i, e := range m.evs {
+		if e.ID == first {
+			m.cur = i
+		}
+	}
+	press(m, "x", "X") // x on a dismissed one brings it back
+	if len(m.evs) != 3 || len(m.dismissed) != 0 {
+		t.Fatalf("x on a dismissed event should bring it back: %d %v", len(m.evs), m.dismissed)
+	}
+}
+
+func TestDismissedForgottenAfterTheEvent(t *testing.T) {
+	t.Setenv("NEARBY_DATA", t.TempDir())
+	d := store.Dismissed{
+		"old":  {Title: "Old", Ends: now.Add(-48 * time.Hour)},
+		"soon": {Title: "Soon", Ends: now.Add(time.Hour)},
+	}
+	if err := d.Save(); err != nil {
+		t.Fatal(err)
+	}
+	got := store.LoadDismissed(now)
+	if _, ok := got["old"]; ok || len(got) != 1 {
+		t.Fatalf("an event over for a day should be forgotten: %v", got)
+	}
+}

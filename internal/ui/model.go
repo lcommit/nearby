@@ -42,6 +42,10 @@ type Model struct {
 	searching bool
 	query     string
 
+	dismissed     store.Dismissed // x: out of the list, on this computer only
+	showDismissed bool            // X: show them again, greyed
+	lastDismissed string          // u undoes this one
+
 	picking   bool   // the "when" picker is open
 	pickCur   int    // its selected line
 	dating    bool   // typing dates for "Dates…"
@@ -62,6 +66,7 @@ func New(cfg config.Config) *Model {
 	if cfg.Place != nil {
 		m.loc = cfg.Place.Location()
 	}
+	m.dismissed = store.LoadDismissed(m.now())
 	m.reload()
 	return m
 }
@@ -95,6 +100,15 @@ func (m *Model) refilter() {
 		all = m.snap.Events
 	}
 	m.evs = Apply(all, m.f, m.cfg, m.now(), m.loc)
+	if !m.showDismissed && len(m.dismissed) > 0 {
+		kept := m.evs[:0:0]
+		for _, e := range m.evs {
+			if _, gone := m.dismissed[e.ID]; !gone {
+				kept = append(kept, e)
+			}
+		}
+		m.evs = kept
+	}
 	m.cur = 0
 	for i, e := range m.evs {
 		if e.ID == keep {
@@ -222,6 +236,16 @@ func (m *Model) listKey(k string) tea.Cmd {
 		}
 	case "t":
 		m.picking, m.pickCur = true, int(m.f.When)
+	case "x":
+		m.toggleDismiss()
+	case "u":
+		m.undoDismiss()
+	case "X":
+		m.showDismissed = !m.showDismissed
+		m.refilter()
+		if m.showDismissed {
+			m.say(fmt.Sprintf("showing %d dismissed (✕): x brings one back · X hides them", m.dismissedHere()))
+		}
 	case "l":
 		m.f.Lens = m.nextLens()
 		m.refilter()
@@ -233,6 +257,68 @@ func (m *Model) listKey(k string) tea.Cmd {
 		m.refilter()
 	}
 	return nil
+}
+
+// toggleDismiss puts the selected event out of the list, or back when it
+// was dismissed (seen with X).
+func (m *Model) toggleDismiss() {
+	e := m.selected()
+	if e == nil {
+		return
+	}
+	if _, gone := m.dismissed[e.ID]; gone {
+		delete(m.dismissed, e.ID)
+		m.lastDismissed = ""
+		m.say("back in the list: " + e.Title)
+	} else {
+		m.dismissed[e.ID] = store.DismissedEvent{Title: e.Title, At: m.now(), Ends: e.Ends()}
+		m.lastDismissed = e.ID
+		m.say("dismissed: u undoes it · X shows dismissed ones")
+	}
+	if err := m.dismissed.Save(); err != nil {
+		m.say("couldn't save that: " + err.Error())
+	}
+	cur := m.cur
+	m.refilter()
+	if !m.showDismissed {
+		m.cur = min(cur, max(0, len(m.evs)-1))
+	}
+}
+
+// undoDismiss brings back the last event dismissed.
+func (m *Model) undoDismiss() {
+	id := m.lastDismissed
+	if _, gone := m.dismissed[id]; id == "" || !gone {
+		m.say("nothing to undo")
+		return
+	}
+	title := m.dismissed[id].Title
+	delete(m.dismissed, id)
+	m.lastDismissed = ""
+	if err := m.dismissed.Save(); err != nil {
+		m.say("couldn't save that: " + err.Error())
+	}
+	m.refilter()
+	for i, e := range m.evs {
+		if e.ID == id {
+			m.cur = i
+		}
+	}
+	m.say("back in the list: " + title)
+}
+
+// dismissedHere counts the dismissed events the filter would show.
+func (m *Model) dismissedHere() int {
+	if m.snap == nil {
+		return 0
+	}
+	n := 0
+	for _, e := range Apply(m.snap.Events, m.f, m.cfg, m.now(), m.loc) {
+		if _, gone := m.dismissed[e.ID]; gone {
+			n++
+		}
+	}
+	return n
 }
 
 // pickKey: the "when" picker, one line per When (Pickable).
